@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENAM RA</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#0f172a;
+  color:white;
+  text-align:center;
+}
+
+h1{
+  margin-top:15px;
+}
+
+.container{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:20px;
+  padding:20px;
+}
+
+.board{
+  background:#1e293b;
+  padding:20px;
+  border-radius:20px;
+}
+
+.checklist{
+  background:#1e293b;
+  padding:20px;
+  border-radius:20px;
+  max-width:350px;
+}
+
+.task{
+  text-align:left;
+  margin:8px 0;
+}
+
+button{
+  padding:8px 15px;
+  border:none;
+  border-radius:10px;
+  background:#2563eb;
+  color:white;
+  cursor:pointer;
+}
+
+input{
+  padding:5px;
+  border-radius:5px;
+  border:none;
+  margin:5px;
+}
+
+#countdown{
+  font-weight:bold;
+  margin-top:10px;
+}
+
+svg{
+  background:#0f172a;
+  border-radius:20px;
+}
+
+.blue{
+  fill:#3b82f6;
+}
+
+.white{
+  fill:white;
+}
+</style>
+</head>
+<body>
+
+<h1>🏥 ENAM RA – Meta 15+</h1>
+
+<div>
+Tareas (8-12):
+<input type="number" id="taskNumber" min="8" max="12" value="10">
+Deadline (minutos):
+<input type="number" id="deadlineInput" value="60">
+<button onclick="startGame()">Iniciar Semana</button>
+<p id="countdown"></p>
+</div>
+
+<div class="container">
+
+<div class="board">
+<svg id="board" width="350" height="350"></svg>
+</div>
+
+<div class="checklist">
+<h3>📋 Tareas Médicas</h3>
+<div id="tasks"></div>
+</div>
+
+</div>
+
+<script>
+
+let totalTasks=0;
+let bluePosition=0;
+let whitePosition=0;
+let deadline=0;
+let timer;
+let active=false;
+let positions=[];
+
+function startGame(){
+
+totalTasks=parseInt(document.getElementById("taskNumber").value);
+deadline=parseInt(document.getElementById("deadlineInput").value)*60;
+
+bluePosition=0;
+whitePosition=0;
+active=true;
+
+generateSpiral();
+generateTasks();
+startCountdown();
+}
+
+function generateSpiral(){
+
+const svg=document.getElementById("board");
+svg.innerHTML="";
+positions=[];
+
+const centerX=175;
+const centerY=175;
+let angle=0;
+let radius=20;
+
+for(let i=0;i<totalTasks;i++){
+
+let x=centerX+radius*Math.cos(angle);
+let y=centerY+radius*Math.sin(angle);
+
+positions.push({x,y});
+
+let circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
+circle.setAttribute("cx",x);
+circle.setAttribute("cy",y);
+circle.setAttribute("r",12);
+circle.setAttribute("fill","#334155");
+svg.appendChild(circle);
+
+angle+=Math.PI/4;
+radius+=12;
+}
+
+drawPlayers();
+}
+
+function drawPlayers(){
+
+const svg=document.getElementById("board");
+
+let blue=document.createElementNS("http://www.w3.org/2000/svg","circle");
+blue.setAttribute("cx",positions[bluePosition]?.x || 175);
+blue.setAttribute("cy",positions[bluePosition]?.y || 175);
+blue.setAttribute("r",8);
+blue.setAttribute("class","blue");
+blue.setAttribute("id","bluePlayer");
+
+let white=document.createElementNS("http://www.w3.org/2000/svg","circle");
+white.setAttribute("cx",positions[whitePosition]?.x || 175);
+white.setAttribute("cy",positions[whitePosition]?.y || 175);
+white.setAttribute("r",8);
+white.setAttribute("class","white");
+white.setAttribute("id","whitePlayer");
+
+svg.appendChild(blue);
+svg.appendChild(white);
+}
+
+function movePlayer(player){
+
+if(!active) return;
+
+if(player==="blue" && bluePosition<totalTasks-1){
+bluePosition++;
+}
+if(player==="white" && whitePosition<totalTasks-1){
+whitePosition++;
+}
+
+updatePlayers();
+
+if(bluePosition===totalTasks-1){
+alert("🔵 Azul llegó a la meta 🏆");
+active=false;
+}
+
+if(whitePosition===totalTasks-1){
+alert("⚪ Blanco llegó a la meta 🏆");
+active=false;
+}
+}
+
+function updatePlayers(){
+
+document.getElementById("bluePlayer")
+.setAttribute("cx",positions[bluePosition].x);
+
+document.getElementById("bluePlayer")
+.setAttribute("cy",positions[bluePosition].y);
+
+document.getElementById("whitePlayer")
+.setAttribute("cx",positions[whitePosition].x);
+
+document.getElementById("whitePlayer")
+.setAttribute("cy",positions[whitePosition].y);
+}
+
+function generateTasks(){
+
+const taskDiv=document.getElementById("tasks");
+taskDiv.innerHTML="";
+
+for(let i=0;i<totalTasks;i++){
+
+let div=document.createElement("div");
+div.className="task";
+
+div.innerHTML=`
+<input type="checkbox" onchange="completeTask(this)">
+ Tarea médica ${i+1}
+ <br>
+ <button onclick="movePlayer('blue')">🔵 Yo</button>
+ <button onclick="movePlayer('white')">⚪ Ella</button>
+`;
+
+taskDiv.appendChild(div);
+}
+}
+
+function completeTask(checkbox){
+if(!active){
+checkbox.checked=false;
+return;
+}
+checkbox.disabled=true;
+}
+
+function startCountdown(){
+
+clearInterval(timer);
+
+timer=setInterval(()=>{
+if(deadline<=0){
+active=false;
+document.getElementById("countdown").innerText="⛔ Semana Terminada";
+clearInterval(timer);
+
+if(bluePosition>whitePosition){
+alert("🔵 Azul gana por estar más cerca 🏆");
+}else if(whitePosition>bluePosition){
+alert("⚪ Blanco gana por estar más cerca 🏆");
+}else{
+alert("🤝 Empate");
+}
+
+}else{
+deadline--;
+document.getElementById("countdown").innerText=
+"⏳ Tiempo restante: "+deadline+" seg";
+}
+},1000);
+}
+
+</script>
+
+</body>
+</html>
